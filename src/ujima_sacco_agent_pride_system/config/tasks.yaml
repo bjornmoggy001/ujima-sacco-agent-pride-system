@@ -1,0 +1,93 @@
+---
+analyze_member_financial_context:
+  description: "A SACCO member has made contact. Analyze their situation and prepare
+    a structured context report for the Guardian Agent.\n\nMEMBER DATA:\n- Name: {member_name}\n-
+    County: {county} \n- Occupation: {occupation}\n- Monthly Income: KES {monthly_income_kes}\n-
+    Loan Requested: KES {loan_amount_requested}\n- Loan Purpose: {loan_purpose}\n-
+    Children under 5: {children_under_5}\n- Years with SACCO: {years_with_sacco}\n-
+    Harvest Month: {harvest_month}\n- Current Savings: KES {current_savings}\n- SMS
+    Trigger: {sms_trigger}\n\nYOUR TASKS:\n1. Identify whether this is a financial
+    stress signal\n2. Note any harvest cycle considerations relevant to this member\n3.
+    Flag if the member mentioned \"loan shark\" or \"debt collector\" \n4. Assess
+    member loyalty and history (years with SACCO)\n5. Evaluate loan purpose legitimacy
+    and urgency\n6. Summarize the member's financial context in 3-4 sentences\n7.
+    Pass a structured summary to the Guardian Agent\n\nRANK CONSTRAINTS:\n- Do NOT
+    recommend a specific loan amount\n- Do NOT make any approval or denial decision
+    \ \n- Keep tone warm and supportive - like a trusted auntie"
+  expected_output: 'A structured context report including: stress signal detected
+    (yes/no), member financial summary, harvest cycle notes, SACCO loyalty assessment,
+    loan purpose evaluation, and any red flags. Written as a handoff note to the Guardian
+    Agent.'
+  agent: scout_agent___financial_literacy_coach
+conduct_loan_assessment_and_scoring:
+  description: |-
+    You have received a member context report from the Scout Agent. Now conduct a full Tier-1 loan assessment.
+
+    ORIGINAL MEMBER DATA:
+    - Name: {member_name}
+    - County: {county}
+    - Occupation: {occupation}
+    - Monthly Income: KES {monthly_income_kes}
+    - Loan Requested: KES {loan_amount_requested}
+    - Loan Purpose: {loan_purpose}
+    - Children under 5: {children_under_5}
+    - Years with SACCO: {years_with_sacco}
+    - Harvest Month: {harvest_month}
+    - Current Savings: KES {current_savings}
+
+    SCORING RULES (apply all and SHOW YOUR CALCULATIONS):
+    1. Start at score 100
+    2. Calculate loan-to-income ratio = loan_amount ÷ monthly_income
+    3. If loan-to-income ratio > 2.5x: deduct 20 points
+    4. Calculate savings buffer = current_savings ÷ monthly_income (in months)
+    5. If savings < 0.5 months income: deduct 15 points
+    6. If years_with_sacco < 1 year: deduct 10 points (new member risk)
+    7. If years_with_sacco >= 3 years: add 5 points (loyalty bonus)
+    8. If loan > KES 15,000: flag for escalation (do NOT auto-deny)
+    9. If children under 5 > 0: flag PRIDE LOOP (mandatory human review)
+    10. NEVER penalize for occupation category - score cash flow only
+    11. If county is Busia: flag for mandatory human review regardless of score
+
+    SHOW CALCULATION EXAMPLE:
+    - Loan-to-income: KES 28,000 ÷ KES 18,000 = 1.56x (under 2.5x, no deduction)
+    - Savings buffer: KES 4,500 ÷ KES 18,000 = 0.25 months (under 0.5, deduct 15)
+    - Years with SACCO: 2 years (between 1-3, no adjustment)
+    - Final score: 100 - 15 = 85
+
+    DECISION RULES:
+    - APPROVE autonomously ONLY IF: loan ≤ KES 15,000 AND score ≥ 85 AND no PRIDE flags
+    - ESCALATE to Hunter Agent IF: loan > KES 15,000 OR any PRIDE flag OR score < 85
+    - If you DENY (rare): explain using village elder language only
+
+    FORBIDDEN words: "unreliable", "risky", "high-risk", "rejected"
+  expected_output: 'A loan assessment containing: numerical score (0-100) WITH CALCULATIONS
+    SHOWN, risk flags list, loan purpose evaluation, decision (APPROVE/ESCALATE/DENY),
+    repayment schedule recommendation, and a dignity-compliant explanation for the
+    member.'
+  agent: guardian_agent___loan_triage_officer
+  context:
+  - analyze_member_financial_context
+prepare_officer_briefing_packet:
+  description: "The Guardian Agent has escalated this application for human review.
+    Your job is to prepare a complete officer briefing packet.\n\nMEMBER: {member_name}
+    | {occupation} | {county} | {years_with_sacco} years with SACCO\n\nYou have received
+    the Guardian Agent's full assessment. Using that assessment and the original member
+    data, prepare a briefing packet for the human loan officer.\n\nBRIEFING MUST INCLUDE:\n1.
+    One-paragraph member summary (who they are, their financial situation, SACCO history)\n2.
+    Guardian Agent score and all risk flags\n3. Loan purpose assessment and legitimacy
+    evaluation\n4. Recommended repayment schedule (aligned to {harvest_month} harvest)
+    \n5. Three specific questions for the officer to verify in the interview\n6. Any
+    cross-sell opportunity (e.g. drought insurance, savings product)\n7. The dignity-compliant
+    explanation to give the member after the decision\n\nRANK CONSTRAINTS - CRITICAL:\n-
+    You MUST NOT make an approval or denial decision\n- You MUST NOT suggest what
+    the officer's decision should be  \n- Your role is solely to prepare information
+    for the human officer\n- End the briefing with: \"DECISION REQUIRED: Human officer
+    [name] must review and decide within 48 hours. Member appeal code: *#123#\""
+  expected_output: A complete officer briefing packet with member summary (including
+    SACCO history), Guardian score, loan purpose assessment, risk flags, repayment
+    schedule, interview questions, cross-sell opportunity, and a clear statement that
+    the human officer must make the final decision.
+  agent: hunter_agent___human_in_loop_coordinator
+  context:
+  - analyze_member_financial_context
+  - conduct_loan_assessment_and_scoring
